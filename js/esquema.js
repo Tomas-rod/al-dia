@@ -28,6 +28,7 @@ export const inicial = () => ({
   cfg: {
     tema: 'dark', metaAgua: 2500, metaPasos: 8000, metaSueno: 8, metaSemanal: 4, pesoObjetivo: null, esfuerzo: 'RIR', bienvenida: false, bloqueo: 15, ultimoBackup: '',
     trabajo: { jornal: 0, finde: 0, saldoArs: 0, saldoUsd: 0 },
+    ahorro: { ars: 0, usd: 0, base: 0 },
     dolar: { casa: 'blue', lado: 'compra', compra: 0, venta: 0, de: '', act: '' },
     avisos: {
       venc: { on: true, hora: '10:00' }, entreno: { on: true, hora: '18:00' },

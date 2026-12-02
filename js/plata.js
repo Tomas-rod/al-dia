@@ -1,8 +1,9 @@
-import { esc, money, moneyCorto, hoy, mesDe, masMes, mesLargo, mesCorto, MESES, cap, diasMes, diaSem, fechaEnMes, fCorta, fRelativa, difDias, DIA2, num, uid, sum } from './util.js';
+import { esc, money, usd, moneyCorto, hoy, mesDe, masMes, mesLargo, mesCorto, MESES, cap, diasMes, diaSem, fechaEnMes, fCorta, fRelativa, difDias, DIA2, num, uid, sum } from './util.js';
 import { st, commit, render } from './store.js';
 import { acciones, ic, form, guardarFila, borrarFila, toast, barra, subtabs, vacio, confirmar } from './ui.js';
 import { barras } from './charts.js';
-import { plataMes, anual, copiarMesAnterior, proximos, vencMes, CATS, porDia } from './calc.js';
+import { plataMes, anual, copiarMesAnterior, proximos, vencMes, CATS, porDia, ahorroTotal, ahorroSeparado } from './calc.js';
+import { CASAS, casaDe, valorDolar, actualizarDolar } from './dolar.js';
 
 let mes = mesDe(hoy()), anio = +hoy().slice(0, 4), filtro = '';
 export const CCOL = { necesidad: 'var(--c2)', deseo: 'var(--c1)', ahorro: 'var(--c0)' };
@@ -18,7 +19,7 @@ export function vistaPlata(sub = 'presupuesto') {
 
 // ── Piezas de la planilla ──
 function selectorMes() {
-  const S = st.S, act = mesDe(hoy()), con = ['ingresos', 'fijos', 'subs', 'ahorros'].flatMap((t) => S[t].map((x) => x.mes)).concat(S.gastos.map((g) => mesDe(g.fecha)), mes, masMes(act, -2)).sort();
+  const S = st.S, act = mesDe(hoy()), con = ['ingresos', 'fijos', 'subs', 'ahorros'].flatMap((t) => S[t].map((x) => x.mes)).concat([...S.gastos, ...S.cobros].map((g) => mesDe(g.fecha)), mes, masMes(act, -2)).sort();
   let ops = '';
   for (let m = con[0], fin = [con.at(-1), masMes(act, 3)].sort()[1]; m <= fin; m = masMes(m, 1)) ops += `<option value="${m}"${m === mes ? ' selected' : ''}>${cap(nomMes(m))}${m.slice(0, 4) === act.slice(0, 4) ? '' : ` ${m.slice(0, 4)}`}</option>`;
   return `<span class="pill sel"><i aria-hidden="true">Mes:</i><select data-c="pl-mes" aria-label="Mes">${ops}</select></span>`;
@@ -38,16 +39,35 @@ function lista(p, tabla) {
   const check = (x) => (L.marca ? `<button class="check${x[L.marca[0]] ? ' on' : ''}" data-a="pl-marca" data-t="${tabla}" data-id="${x.id}" data-k="${L.marca[0]}" aria-pressed="${!!x[L.marca[0]]}" aria-label="${L.marca[1]}: ${esc(x.concepto)}">${ic('ok')}</button>` : '');
   return `<section class="hoja"><h3 class="banda b-${L.banda}">${L.t}</h3>
   <div class="pf pf-cab"><span>${tabla === 'subs' ? 'Servicio' : 'Concepto'}</span><span>${L.col}</span><span>Monto</span></div>
-  ${xs.map((x) => `<div class="pf-l">${check(x)}<button class="pf" data-a="pl-edit" data-t="${tabla}" data-id="${x.id}"><b>${esc(x.concepto)}</b><span>${tabla === 'ahorros' ? `${num(x.pct, 1)}%` : x.dia}</span><strong>${money(x.monto)}</strong></button></div>`).join('')}
+  ${xs.map((x) => `<div class="pf-l">${check(x)}<button class="pf" data-a="${x.cobro ? 'cobro' : 'pl-edit'}" data-t="${tabla}" data-id="${x.id}"><b>${esc(x.concepto)}${x.cobro?.moneda === 'USD' ? `<small>${usd(x.cobro.monto)} ${x.cobro.cotiz ? `a ${money(x.cobro.cotiz)}` : '· falta el valor del dólar'}</small>` : ''}</b><span>${tabla === 'ahorros' ? `${num(x.pct, 1)}%` : x.dia}</span><strong>${money(x.monto)}</strong></button></div>`).join('')}
   <button class="pf-mas" data-a="pl-edit" data-t="${tabla}">${ic('mas')} ${L.nuevo}</button>
   ${L.total ? `<div class="pf-tot b-${L.banda}"><span>${L.total[0]}</span><b>${money(p[L.total[1]])}</b></div>` : ''}</section>`;
 }
+function ahorrado() {
+  const S = st.S, d = valorDolar(S), a = ahorroTotal(S, d);
+  if (a.usd) setTimeout(actualizarDolar);
+  const f = (t, v, det) => `<div class="pf-l"><button class="pf" data-a="pl-ahorrado"><b>${t}${det ? `<small>${det}</small>` : ''}</b><span></span><strong>${v}</strong></button></div>`;
+  return `<section class="hoja"><h3 class="banda b-azul">Ya tengo ahorrado</h3>${f('En pesos', money(a.pesos))}${f('En dólares', usd(a.usd), a.usd ? (d ? `${money(a.usdEnPesos)} al ${CASAS[casaDe(S)]} de ${money(d)}` : 'sin valor del dólar') : '')}
+  <button class="pf-mas" data-a="pl-ahorrado">${ic('mas')} Poner lo que tengo</button><div class="pf-tot b-azul"><span>${a.usd && !d ? 'Total sin los dólares' : 'Total ahorrado'}</span><b>${money(a.total)}</b></div></section>`;
+}
+const formAhorrado = () => {
+  const a = ahorroTotal(st.S, 0);
+  form({
+    titulo: 'Ya tengo ahorrado',
+    pre: '<p class="sub">Poné todo lo que tenés hoy. Desde ahí se suma solo lo que marques como separado y los gastos de categoría Ahorro. No cambia lo libre para gastar.</p>',
+    campos: [
+      { k: 'ars', l: 'En pesos', t: 'monto', v: Math.max(0, Math.round(a.pesos)) },
+      { k: 'usd', l: 'En dólares', t: 'monto', v: a.usd },
+    ],
+    guardar: (o) => { commit((S) => { S.cfg.ahorro = { ars: o.ars || 0, usd: o.usd || 0, base: ahorroSeparado(S) }; }); toast('Guardado'); },
+  });
+};
 function presupuesto() {
-  const p = plataMes(st.S, mes), hayPrev = !plataMes(st.S, masMes(mes, -1)).vacio;
+  const p = plataMes(st.S, mes), hayPrev = ['ingresos', 'ahorros', 'fijos', 'subs'].some((t) => st.S[t].some((x) => x.mes === masMes(mes, -1)));
   return `${cab(nomMes(mes), 'Presupuesto del mes', selectorMes())}
   ${azulejos([['Ingresos', p.totIngresos, 'verde'], ['Comprometido', p.comprometido, 'arena'], ['Libre para gastar', p.libre, 'azul']])}
   ${hayPrev ? `<button class="btn sec ancho" data-a="pl-copiar">Copiar de ${nomMes(masMes(mes, -1))}</button>` : ''}
-  ${['ingresos', 'ahorros', 'fijos', 'subs'].map((t) => lista(p, t)).join('')}`;
+  ${['ingresos', 'ahorros'].map((t) => lista(p, t)).join('')}${ahorrado()}${['fijos', 'subs'].map((t) => lista(p, t)).join('')}`;
 }
 
 // ── b) Gastos del día a día ──
@@ -127,7 +147,7 @@ function editar(tabla, id) {
   const campos = [{ k: 'concepto', l: tabla === 'subs' ? 'Servicio' : 'Concepto', v: x?.concepto, req: 1, ph: { ingresos: 'Ej.: Sueldo', ahorros: 'Ej.: Ahorro del mes', fijos: 'Ej.: Alquiler', subs: 'Ej.: Netflix' }[tabla] }];
   if (tabla === 'ahorros') campos.push({ k: 'pct', l: '% del sueldo', t: 'dec', v: x?.pct ?? 15, req: 1 });
   else campos.push({ k: 'monto', l: 'Monto', t: 'monto', v: x?.monto, req: 1, medio: 1 }, { k: 'dia', l: tabla === 'ingresos' ? 'Día' : tabla === 'subs' ? 'Día de cobro' : 'Día de vencimiento', t: 'int', v: x?.dia || '', ph: '1 a 31', req: 1, medio: 1 });
-  if (tabla === 'ingresos') campos.push({ k: 'sueldo', l: 'Es sueldo (cuenta para el % de ahorro)', t: 'switch', v: x ? x.sueldo : !S.ingresos.some((y) => y.mes === mes && y.sueldo) });
+  if (tabla === 'ingresos') campos.push({ k: 'sueldo', l: 'Es sueldo (cuenta para el % de ahorro)', t: 'switch', v: x ? x.sueldo : !plataMes(S, mes).ingresos.some((y) => y.sueldo) });
   form({
     titulo: x ? `Editar ${x.concepto}` : L.nuevo, campos,
     validar: (o) => (tabla !== 'ahorros' && (o.dia < 1 || o.dia > 31) ? 'El día tiene que estar entre 1 y 31.' : tabla === 'ahorros' && o.pct > 100 ? 'El porcentaje no puede pasar de 100.' : null),
@@ -138,6 +158,7 @@ function editar(tabla, id) {
 
 acciones({
   gasto: (d) => formGasto(d.id),
+  'pl-ahorrado': formAhorrado,
   'pl-mes': (d, el) => { mes = el.value; render(); },
   'pl-anio': (d) => { anio += +d.d; render(); },
   'pl-filtro': (d) => { filtro = d.k; render(); },

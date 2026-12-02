@@ -2,7 +2,7 @@
 import { $, esc, money, usd, hoy, mesDe, masMes, mesLargo, diasMes, diaSem, fechaEnMes, fCorta, DIA2, DIAS, cap, uid } from './util.js';
 import { st, commit, render } from './store.js';
 import { acciones, ic, form, guardarFila, borrarFila, toast, sheet, selMes, vacio } from './ui.js';
-import { trabajoTotal, turnosDe, TURNOS, valorCobro } from './calc.js';
+import { trabajoTotal, turnosDe, TURNOS, valorCobro, enPesos } from './calc.js';
 import { CASAS, casaDe, valorDolar, textoDolar, cuandoDolar, dolarFallo, actualizarDolar } from './dolar.js';
 
 let mes = mesDe(hoy());
@@ -35,7 +35,7 @@ export function vistaTrabajo() {
   ${selMes(mesLargo(mes), 'tr-mes')}
   <section class="hoja"><div class="cal-h">${DIA2.slice(1).map((d) => `<span>${d}</span>`).join('')}</div><div class="cal-p">${celdas.join('')}</div><small class="mut nota-p">Tocá un día para marcarlo como trabajado.</small></section>
   <section class="hoja"><h3 class="banda b-azul">Días trabajados</h3>${dias.length ? dias.map((x) => fila(x, 'tr-edit', TURNOS[x.turno].t, x.nota)).join('') : vacio('Ningún día marcado este mes.')}</section>
-  <section class="hoja"><h3 class="banda b-verde">Cobros</h3>${cobros.length ? cobros.map((x) => fila(x, 'cobro', x.cuenta === 'USD' ? 'Findes' : 'Días de semana', [x.moneda !== x.cuenta ? `a ${money(x.cotiz)} por dólar` : '', x.nota].filter(Boolean).join(' · '))).join('') : vacio('Ningún cobro este mes.')}</section>
+  <section class="hoja"><h3 class="banda b-verde">Cobros</h3>${cobros.length ? cobros.map((x) => fila(x, 'cobro', x.cuenta === 'USD' ? 'Findes' : 'Días de semana', [x.cotiz ? `a ${money(x.cotiz)} por dólar` : '', x.nota].filter(Boolean).join(' · '))).join('') : vacio('Ningún cobro este mes.')}<small class="mut nota-p">Se suman solos en Plata como ingreso.</small></section>
   <button class="btn sec ancho" data-a="tr-valores">Cuánto me pagan${C.jornal ? ` · ${money(C.jornal)}` : ''}${C.finde ? ` · ${usd(C.finde)}` : ''}</button>`;
 }
 
@@ -97,7 +97,7 @@ function formCobro(id) {
     validar: (o) => (o.moneda !== o.cuenta && !o.cotiz ? 'Poné a cuánto se tomó el dólar.' : null),
     guardar: (o) => {
       o.fecha ||= hoy();
-      if (o.moneda === o.cuenta) o.cotiz = 0;
+      if (o.moneda === 'ARS' && o.cuenta === 'ARS') o.cotiz = 0;
       guardarFila('cobros', id, o, `Cobro de ${plata(o.monto, o.moneda)} guardado`);
     },
     borrar: x && (() => borrarFila('cobros', id)),
@@ -108,11 +108,11 @@ function formCobro(id) {
   let propio = !!x?.cotiz; // si se escribió a mano, no se pisa con el automático
   const num = (n) => Number(el[n].value.replace(/\D/g, '')) || 0;
   const poner = () => {
-    const dif = el.moneda.value !== el.cuenta.value, v = valorDolar(st.S);
+    const dif = el.moneda.value === 'USD' || el.cuenta.value === 'USD', v = valorDolar(st.S);
     caja.style.display = dif ? '' : 'none';
     if (dif && !propio) el.cotiz.value = v ? v.toLocaleString('es-AR') : '';
     const c = { monto: num('monto'), cotiz: num('cotiz'), moneda: el.moneda.value, cuenta: el.cuenta.value };
-    nota.textContent = [propio ? '' : v ? `Dólar ${CASAS[casaDe(st.S)]} del ${cuandoDolar(st.S)}.` : dolarFallo() ? 'No se pudo consultar: escribilo vos.' : 'Consultando…', c.monto && c.cotiz ? `Descuenta ${plata(valorCobro(c), c.cuenta)}.` : ''].filter(Boolean).join(' ');
+    nota.textContent = [propio ? '' : v ? `Dólar ${CASAS[casaDe(st.S)]} del ${cuandoDolar(st.S)}.` : dolarFallo() ? 'No se pudo consultar: escribilo vos.' : 'Consultando…', c.monto && c.cotiz ? c.moneda === 'USD' && c.cuenta === 'USD' ? `En Plata suma ${money(enPesos(c))}.` : `Descuenta ${plata(valorCobro(c), c.cuenta)}.` : ''].filter(Boolean).join(' ');
   };
   f.addEventListener('input', (e) => { if (e.target === el.cotiz) propio = num('cotiz') > 0; poner(); });
   // Al elegir la moneda se propone la cuenta de esa moneda; después se puede cambiar.
@@ -123,7 +123,7 @@ function formCobro(id) {
 
 const formDolar = () => form({
   titulo: 'Valor del dólar',
-  pre: '<p class="sub">Se consulta solo en dolarapi.com cuando abrís Trabajo o cargás un cobro. Sin internet queda el último valor. En cada cobro lo podés cambiar.</p>',
+  pre: '<p class="sub">Se consulta solo en dolarapi.com cuando abrís Trabajo, cargás un cobro o tenés dólares ahorrados y abrís Plata. Sin internet queda el último valor. En cada cobro lo podés cambiar.</p>',
   campos: [
     { k: 'casa', l: 'Cuál', t: 'chips', ops: Object.entries(CASAS), v: casaDe(st.S) },
     { k: 'lado', l: 'Precio', t: 'chips', ops: [['compra', 'Compra'], ['venta', 'Venta']], v: st.S.cfg.dolar.lado === 'venta' ? 'venta' : 'compra' },

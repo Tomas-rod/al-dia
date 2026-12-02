@@ -9,9 +9,15 @@ export const { vencMes, proximos } = globalThis.AlDia;
 export const CATS = { necesidad: 'Necesidad', deseo: 'Deseo', ahorro: 'Ahorro' };
 export const REGLA = { necesidad: 0.5, deseo: 0.3, ahorro: 0.2 };
 
+// Los cobros de Trabajo son ingresos del mes: se calculan, no se copian, así no se desfasan.
+export const enPesos = (c) => Math.round(c.moneda === 'USD' ? c.monto * c.cotiz : c.monto);
+const cobrosMes = (S, mes) => S.cobros.filter((c) => mesDe(c.fecha) === mes).map((c) => ({
+  id: c.id, mes, concepto: `Cobro · ${c.cuenta === 'USD' ? 'Findes' : 'Días de semana'}`, dia: +c.fecha.slice(8), monto: enPesos(c), sueldo: true, cobro: c,
+}));
+
 export function plataMes(S, mes) {
   const de = (t) => S[t].filter((x) => x.mes === mes);
-  const ingresos = de('ingresos'), fijos = de('fijos'), subs = de('subs');
+  const ingresos = [...de('ingresos'), ...cobrosMes(S, mes)], fijos = de('fijos'), subs = de('subs');
   const sueldo = sum(ingresos.filter((x) => x.sueldo), (x) => x.monto);
   const ahorros = de('ahorros').map((x) => ({ ...x, monto: Math.round((sueldo * x.pct) / 100) }));
   const gastos = S.gastos.filter((g) => mesDe(g.fecha) === mes);
@@ -33,6 +39,17 @@ export function plataMes(S, mes) {
   const egresos = t.totFijos + t.totSubs + cats.necesidad.gastado + cats.deseo.gastado;
   const vacio = !ingresos.length && !ahorros.length && !fijos.length && !subs.length;
   return { mes, ingresos, ahorros, fijos, subs, gastos, sueldo, cats, ahorroReal, ahorroPlan, egresos, vacio, ...t };
+}
+
+// Lo ya ahorrado se carga a mano; desde ahí se suma lo que se separa cada mes (base = lo separado al momento de cargarlo).
+export function ahorroSeparado(S) {
+  const P = { ...S };
+  for (const t of ['ingresos', 'ahorros', 'fijos', 'subs', 'gastos', 'cobros']) P[t] = S[t].filter((x) => !x.demo);
+  return sum([...new Set([...P.ahorros.map((x) => x.mes), ...P.gastos.map((g) => mesDe(g.fecha))])], (m) => plataMes(P, m).ahorroReal);
+}
+export function ahorroTotal(S, dolar) {
+  const { ars, usd, base } = S.cfg.ahorro, pesos = ars + ahorroSeparado(S) - base;
+  return { pesos, usd, usdEnPesos: usd * dolar, total: pesos + usd * dolar };
 }
 
 export function porDia(S, hoy) {
