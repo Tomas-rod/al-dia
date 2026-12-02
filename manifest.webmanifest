@@ -1,0 +1,24 @@
+{
+  "id": "./",
+  "name": "Al día",
+  "short_name": "Al día",
+  "description": "Plata, entrenamiento y salud en un solo lugar.",
+  "lang": "es-AR",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "categories": ["finance", "fitness", "health"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Cargar gasto", "url": "./index.html?a=gasto" },
+    { "name": "Tomar agua", "url": "./index.html?a=agua" },
+    { "name": "Registrar peso", "url": "./index.html?a=peso" }
+  ]
+}

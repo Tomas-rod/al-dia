@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es-AR" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Al día</title>
+<meta name="description" content="Plata, entrenamiento y salud en un solo lugar.">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Al día">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header id="top"><h1 id="titulo">Hoy</h1><a id="ir-ajustes" class="ibtn" href="#/ajustes" aria-label="Ajustes"></a></header>
+<main id="vista"></main>
+<div id="descanso" hidden></div>
+<button id="fab" data-a="fab" aria-label="Cargar"></button>
+<nav id="nav" aria-label="Principal">
+<a href="#/hoy" data-v="hoy"><span>Hoy</span></a>
+<a href="#/plata" data-v="plata"><span>Plata</span></a>
+<a href="#/entreno" data-v="entreno"><span>Entreno</span></a>
+<a href="#/salud" data-v="salud"><span>Salud</span></a>
+</nav>
+<div id="ingreso" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="js/avisos-calc.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
