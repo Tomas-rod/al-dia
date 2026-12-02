@@ -1,5 +1,5 @@
 // Offline y avisos en segundo plano. Al publicar cambios, subir VERSION.
-const VERSION = 'aldia-6';
+const VERSION = 'aldia-7';
 const JS = ['main', 'util', 'store', 'cripto', 'ingreso', 'esquema', 'catalogo', 'calc', 'avisos-calc', 'avisos', 'ui', 'charts', 'texto', 'hoy', 'plata', 'trabajo', 'dolar', 'entreno', 'curso', 'ejercicios', 'salud', 'ajustes', 'backup', 'xlsx', 'demo'];
 const ARCHIVOS = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'icons/icon-192.png', 'icons/icon-512.png', ...JS.map((x) => `js/${x}.js`)];
 const EJ = 'press-banca press-inclinado press-banca-manc press-incl-manc press-pecho-maq aperturas peck-deck cruces-polea flexiones fondos-pecho dominadas jalon jalon-neutro remo-barra remo-manc remo-polea remo-maq remo-t pullover-polea peso-muerto hiperext press-militar press-hombro-manc press-hombro-maq lat-manc lat-polea lat-maq pajaros face-pull rear-delt encogimientos curl-barra curl-manc curl-martillo curl-inclinado curl-predicador curl-polea triceps-polea triceps-barra frances triceps-copa triceps-sobre fondos-triceps press-cerrado sentadilla sentadilla-frontal hack prensa extension estocadas bulgara goblet rdl rdl-manc curl-femoral curl-femoral-sent nordico buenos-dias hip-thrust puente patada-polea abductores step-up gemelo-pie gemelo-sent gemelo-prensa gemelo-corp plancha crunch crunch-polea elev-piernas rueda pallof russian'.split(' ');
@@ -8,10 +8,21 @@ importScripts('js/avisos-calc.js');
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(ARCHIVOS.map((u) => new Request(u, { cache: 'reload' }))))
-    // Las ilustraciones se guardan para usarlas sin conexión; si alguna falla, la app se instala igual.
-    .then(() => caches.open(VERSION)).then((c) => Promise.allSettled(IMGS.map((u) => c.add(u))))
-    .then(() => self.skipWaiting()));
+    // Las ilustraciones no demoran la actualización: se copian de la versión anterior y lo que falte se baja después.
+    .then(() => copiarImgs().catch(() => {})).then(() => self.skipWaiting()));
 });
+async function copiarImgs() {
+  const c = await caches.open(VERSION), viejas = (await caches.keys()).filter((k) => k.startsWith('aldia-') && k !== VERSION);
+  for (const k of viejas) {
+    const v = await caches.open(k);
+    await Promise.all(IMGS.map(async (u) => { const r = await v.match(u); if (r) await c.put(u, r); }));
+  }
+}
+async function bajarImgs() {
+  const c = await caches.open(VERSION);
+  await Promise.allSettled(IMGS.map(async (u) => { if (!(await c.match(u))) await c.add(u); }));
+}
+self.addEventListener('message', (e) => { if (e.data === 'imgs') e.waitUntil(bajarImgs()); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('aldia-') && k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });

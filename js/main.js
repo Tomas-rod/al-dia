@@ -1,5 +1,5 @@
 import { $, $$ } from './util.js';
-import { st, cargar, commit, onRender, onBloquear, render } from './store.js';
+import { st, cargar, commit, flush, onRender, onBloquear, render } from './store.js';
 import { ic, toast, centrarSubtab } from './ui.js';
 import { vistaHoy } from './hoy.js';
 import { vistaPlata } from './plata.js';
@@ -34,7 +34,7 @@ function pintar() {
 async function iniciar() {
   let estado = 'lista';
   try { estado = await cargar(); } catch (e) { toast('Este navegador no permite guardar datos (¿modo privado?)', { ms: 6000 }); }
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  actualizaciones();
   onRender(pintar);
   // Al bloquear se vacía lo que haya en pantalla y se vuelve a pedir la contraseña.
   onBloquear(() => {
@@ -47,6 +47,25 @@ async function iniciar() {
   if (estado === 'bloqueada') pedirIngreso(() => arrancar(false));
   else if (estado === 'nueva') primeraVez((r) => { if (r !== 'importada') cargarDemo(st.S); arrancar(true); });
   else arrancar(false);
+}
+
+// Busca versiones nuevas al abrir y al volver a la app, y recarga sola cuando no se está escribiendo.
+function actualizaciones() {
+  const sw = navigator.serviceWorker;
+  if (!sw) return;
+  const habia = !!sw.controller;
+  let pendiente = false, reg;
+  const recargar = async () => {
+    if (!pendiente || document.hidden || st.S.enCurso || $('dialog[open]') || document.activeElement?.matches('input,textarea,select') || $$('#ingreso input').some((x) => x.value)) return;
+    pendiente = false;
+    await flush();
+    location.reload();
+  };
+  sw.addEventListener('controllerchange', () => { if (habia) { pendiente = true; recargar(); } });
+  sw.register('sw.js').then((r) => { reg = r; }).catch(() => {});
+  sw.ready.then((r) => r.active?.postMessage('imgs'));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { recargar(); reg?.update().catch(() => {}); } });
+  setInterval(recargar, 3000);
 }
 
 function arrancar(nueva) {
