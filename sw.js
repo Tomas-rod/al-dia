@@ -1,6 +1,6 @@
 // Offline y avisos en segundo plano. Al publicar cambios, subir VERSION.
-const VERSION = 'aldia-5';
-const JS = ['main', 'util', 'store', 'cripto', 'ingreso', 'esquema', 'catalogo', 'calc', 'avisos-calc', 'avisos', 'ui', 'charts', 'texto', 'hoy', 'plata', 'entreno', 'curso', 'ejercicios', 'salud', 'ajustes', 'backup', 'xlsx', 'demo'];
+const VERSION = 'aldia-6';
+const JS = ['main', 'util', 'store', 'cripto', 'ingreso', 'esquema', 'catalogo', 'calc', 'avisos-calc', 'avisos', 'ui', 'charts', 'texto', 'hoy', 'plata', 'trabajo', 'dolar', 'entreno', 'curso', 'ejercicios', 'salud', 'ajustes', 'backup', 'xlsx', 'demo'];
 const ARCHIVOS = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'icons/icon-192.png', 'icons/icon-512.png', ...JS.map((x) => `js/${x}.js`)];
 const EJ = 'press-banca press-inclinado press-banca-manc press-incl-manc press-pecho-maq aperturas peck-deck cruces-polea flexiones fondos-pecho dominadas jalon jalon-neutro remo-barra remo-manc remo-polea remo-maq remo-t pullover-polea peso-muerto hiperext press-militar press-hombro-manc press-hombro-maq lat-manc lat-polea lat-maq pajaros face-pull rear-delt encogimientos curl-barra curl-manc curl-martillo curl-inclinado curl-predicador curl-polea triceps-polea triceps-barra frances triceps-copa triceps-sobre fondos-triceps press-cerrado sentadilla sentadilla-frontal hack prensa extension estocadas bulgara goblet rdl rdl-manc curl-femoral curl-femoral-sent nordico buenos-dias hip-thrust puente patada-polea abductores step-up gemelo-pie gemelo-sent gemelo-prensa gemelo-corp plancha crunch crunch-polea elev-piernas rueda pallof russian'.split(' ');
 const IMGS = EJ.flatMap((x) => [`img/ej/${x}-1.svg`, `img/ej/${x}-2.svg`]);

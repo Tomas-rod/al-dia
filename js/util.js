@@ -13,6 +13,7 @@ export const porFecha = (a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 
 // ── Números ──
 export const num = (n, d = 0) => (Number(n) || 0).toLocaleString('es-AR', { maximumFractionDigits: d });
 export const money = (n) => { const r = Math.round(Number(n) || 0); return (r < 0 ? '-' : '') + '$' + Math.abs(r).toLocaleString('es-AR', { useGrouping: 'always' }); };
+export const usd = (n) => { const r = Math.round(Number(n) || 0); return (r < 0 ? '-' : '') + 'US$' + Math.abs(r).toLocaleString('es-AR', { useGrouping: 'always' }); };
 export const moneyCorto = (n) => {
   const a = Math.abs(n), s = n < 0 ? '-' : '';
   if (a >= 1e6) return `${s}$${num(a / 1e6, 1)}M`;

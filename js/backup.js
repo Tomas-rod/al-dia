@@ -4,7 +4,7 @@ import { ejercicio } from './catalogo.js';
 import { escribir, leer } from './xlsx.js';
 
 const HOJAS = {
-  ingresos: 'Ingresos', ahorros: 'Ahorro', fijos: 'Gastos fijos', subs: 'Suscripciones', gastos: 'Gastos diarios', ejercicios: 'Ejercicios propios', cardio: 'Cardio',
+  ingresos: 'Ingresos', ahorros: 'Ahorro', fijos: 'Gastos fijos', subs: 'Suscripciones', gastos: 'Gastos diarios', trabajo: 'Días trabajados', cobros: 'Cobros', ejercicios: 'Ejercicios propios', cardio: 'Cardio',
   pesos: 'Peso', medidas: 'Medidas', agua: 'Agua', sueno: 'Sueño', pasos: 'Pasos', animo: 'Energía y ánimo', suplementos: 'Suplementos', supTomas: 'Tomas',
 };
 const HR = 'Rutinas', HS = 'Sesiones', HX = 'Series', HA = 'Ajustes';

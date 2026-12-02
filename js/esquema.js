@@ -9,6 +9,8 @@ export const TABLAS = {
   fijos: { mes: 'm', concepto: 's', dia: 'n', monto: 'n', pagado: 'b', demo: 'b' },
   subs: { mes: 'm', concepto: 's', dia: 'n', monto: 'n', pagado: 'b', demo: 'b' },
   gastos: { fecha: 'f', concepto: 's', cat: 's', monto: 'n', demo: 'b' },
+  trabajo: { fecha: 'f', turno: 's', monto: 'n', moneda: 's', nota: 's', demo: 'b' },
+  cobros: { fecha: 'f', monto: 'n', moneda: 's', cuenta: 's', cotiz: 'n', nota: 's', demo: 'b' },
   ejercicios: { nombre: 's', grupo: 's', equipo: 's', demo: 'b' },
   cardio: { fecha: 'f', tipo: 's', min: 'n', km: 'o', kcal: 'o', sensacion: 'o', demo: 'b' },
   pesos: { fecha: 'f', kg: 'n', demo: 'b' },
@@ -25,6 +27,8 @@ export const inicial = () => ({
   v: 1,
   cfg: {
     tema: 'dark', metaAgua: 2500, metaPasos: 8000, metaSueno: 8, metaSemanal: 4, pesoObjetivo: null, esfuerzo: 'RIR', bienvenida: false, bloqueo: 15, ultimoBackup: '',
+    trabajo: { jornal: 0, finde: 0, saldoArs: 0, saldoUsd: 0 },
+    dolar: { casa: 'blue', lado: 'compra', compra: 0, venta: 0, de: '', act: '' },
     avisos: {
       venc: { on: true, hora: '10:00' }, entreno: { on: true, hora: '18:00' },
       agua: { on: false, cada: 2, desde: '09:00', hasta: '21:00' }, peso: { on: true, hora: '08:00', dia: 1 },
@@ -77,6 +81,8 @@ function fila(t, x) {
     r[k] = v;
   }
   if (t === 'gastos') r.cat = enLista(r.cat.toLowerCase(), { necesidad: 1, deseo: 1, ahorro: 1 }, 'necesidad');
+  if (t === 'trabajo') { r.turno = enLista(r.turno, { dia: 1, noche: 1, sabado: 1, domingo: 1 }, 'dia'); r.moneda = enLista(r.moneda, { ARS: 1, USD: 1 }, 'ARS'); }
+  if (t === 'cobros') { r.moneda = enLista(r.moneda, { ARS: 1, USD: 1 }, 'ARS'); r.cuenta = enLista(r.cuenta, { ARS: 1, USD: 1 }, r.moneda); }
   if (t === 'cardio') r.tipo = enLista(r.tipo, CARDIO, 'correr');
   if (t === 'ejercicios') { r.grupo = GRUPOS.some((g) => g.id === r.grupo) ? r.grupo : 'core'; r.equipo = enLista(r.equipo, EQUIPOS, 'corporal'); }
   if ('dia' in r) r.dia = acot(Math.round(r.dia) || 1, 1, 31);

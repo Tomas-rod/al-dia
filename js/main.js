@@ -3,6 +3,7 @@ import { st, cargar, commit, onRender, onBloquear, render } from './store.js';
 import { ic, toast, centrarSubtab } from './ui.js';
 import { vistaHoy } from './hoy.js';
 import { vistaPlata } from './plata.js';
+import { vistaTrabajo } from './trabajo.js';
 import { vistaEntreno } from './entreno.js';
 import { vistaSalud, olvidarFotos } from './salud.js';
 import { vistaAjustes, aplicarTema, bienvenida } from './ajustes.js';
@@ -11,7 +12,7 @@ import { cargarDemo } from './demo.js';
 import { iniciarAvisos } from './avisos.js';
 import { pedirIngreso, primeraVez } from './ingreso.js';
 
-const VISTAS = { hoy: [vistaHoy, 'Hoy'], plata: [vistaPlata, 'Plata'], entreno: [vistaEntreno, 'Entreno'], salud: [vistaSalud, 'Salud'], ajustes: [vistaAjustes, 'Ajustes'] };
+const VISTAS = { hoy: [vistaHoy, 'Hoy'], plata: [vistaPlata, 'Plata'], trabajo: [vistaTrabajo, 'Trabajo'], entreno: [vistaEntreno, 'Entreno'], salud: [vistaSalud, 'Salud'], ajustes: [vistaAjustes, 'Ajustes'] };
 let rutaAnt = null;
 
 function pintar() {

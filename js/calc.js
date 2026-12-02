@@ -61,6 +61,21 @@ export function copiarMesAnterior(S, mes, uid) {
   return n;
 }
 
+// ═══ TRABAJO ═══
+export const TURNOS = {
+  dia: { t: 'Día', moneda: 'ARS' }, noche: { t: 'Viernes a la noche', moneda: 'USD' }, sabado: { t: 'Sábado', moneda: 'USD' }, domingo: { t: 'Domingo', moneda: 'USD' },
+};
+export const turnosDe = (f) => ({ 5: ['dia', 'noche'], 6: ['sabado'], 7: ['domingo'] })[diaSem(f)] || ['dia'];
+// Un cobro en otra moneda se pasa a la de la cuenta que paga con su cotización.
+export const valorCobro = (c) => (c.moneda === c.cuenta ? c.monto : !c.cotiz ? 0 : c.cuenta === 'ARS' ? c.monto * c.cotiz : c.monto / c.cotiz);
+export function trabajoTotal(S) {
+  const de = (m, inicial) => {
+    const xs = S.trabajo.filter((x) => x.moneda === m), trabajado = sum(xs, (x) => x.monto), cobrado = sum(S.cobros.filter((c) => c.cuenta === m), valorCobro);
+    return { dias: xs.length, inicial, trabajado, cobrado, falta: inicial + trabajado - cobrado };
+  };
+  return { ARS: de('ARS', S.cfg.trabajo.saldoArs), USD: de('USD', S.cfg.trabajo.saldoUsd) };
+}
+
 // ═══ ENTRENO ═══
 export const epley = (kg, reps) => (!kg || !reps ? 0 : reps === 1 ? kg : kg * (1 + reps / 30));
 export const cuenta = (s) => s.ok && s.tipo !== 'calentamiento' && s.reps > 0;
